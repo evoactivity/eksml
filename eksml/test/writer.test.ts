@@ -330,7 +330,7 @@ describe('write', () => {
     });
 
     it('does not encode single quotes in double-quoted attributes', () => {
-      // escapeAttribute only encodes & and " — single quotes are safe
+      // Attribute escaping does not encode single quotes, which are safe
       // inside double-quoted attribute values
       const tree: TNode = {
         tagName: 'div',
@@ -377,16 +377,51 @@ describe('write', () => {
       );
     });
 
-    it('encodes & in attributes in pretty mode (< and > are safe in attr values)', () => {
+    it('encodes &, < and > in attributes in pretty mode', () => {
       const tree: TNode = {
         tagName: 'field',
         attributes: { value: '1 < 2 & 3 > 0' },
         children: [],
       };
-      // escapeAttribute encodes & and " only; < and > are valid in attribute values
       expect(write(tree, { entities: true, pretty: true })).toBe(
-        '<field value="1 < 2 &amp; 3 > 0"></field>',
+        '<field value="1 &lt; 2 &amp; 3 &gt; 0"></field>',
       );
+    });
+
+    it('encodes < and > in attribute values, because XML forbids a raw <', () => {
+      const tree: TNode = {
+        tagName: 'field',
+        attributes: { value: 'a < b > c' },
+        children: [],
+      };
+      expect(write(tree, { entities: true })).toBe(
+        '<field value="a &lt; b &gt; c"></field>',
+      );
+    });
+
+    it('writes a non-breaking space as the character, because XML has no nbsp entity', () => {
+      const tree: TNode = {
+        tagName: 'field',
+        attributes: { value: 'a\u00A0b' },
+        children: ['c\u00A0d'],
+      };
+      expect(write(tree, { entities: true })).toBe(
+        '<field value="a\u00A0b">c\u00A0d</field>',
+      );
+      expect(write(tree, { entities: true, pretty: true })).toBe(
+        '<field value="a\u00A0b">c\u00A0d</field>',
+      );
+    });
+
+    it('encoded output parses back to the same values', () => {
+      const tree: TNode = {
+        tagName: 'field',
+        attributes: { value: '1 < 2 & "3" > 0\u00A0' },
+        children: ['a < b & c > d\u00A0e'],
+      };
+      expect(
+        parse(write(tree, { entities: true }), { entities: true }),
+      ).toEqual([tree]);
     });
 
     it('encodes mixed content with pretty-print', () => {
@@ -396,7 +431,7 @@ describe('write', () => {
         children: [
           'Copyright ',
           { tagName: 'b', attributes: null, children: ['A & B'] },
-          // escapeText only handles &, <, > — non-ASCII like © is left as-is
+          // Text escaping only handles &, <, > — non-ASCII like © is left as-is
           ' \u00A9 2024',
         ],
       };
@@ -1374,7 +1409,7 @@ describe('write', () => {
   describe('full compact: attribute quoting edge cases', () => {
     it('single-quote fallback when value contains double quotes', () => {
       // Line 332-333: encoded has " but no ' → single-quote wrapping
-      // With entities, escapeAttribute encodes " → &quot;, so the first branch
+      // With entities, attribute escaping encodes " → &quot;, so the first branch
       // catches it. Without entities, identity function is used.
       // Use no-entities mode to get raw quotes into the encoded value
       const node: TNode = {
@@ -1387,8 +1422,8 @@ describe('write', () => {
       expect(result).toContain('data=\'he said "hello"\'');
     });
 
-    it('both-quotes branch with entities in full path (unreachable with escapeAttribute)', () => {
-      // Lines 334-341: unreachable with entities since escapeAttribute/escapeUTF8
+    it('both-quotes branch with entities in full path (unreachable with attribute escaping)', () => {
+      // Lines 334-341: unreachable with entities since attribute escaping and escapeUTF8
       // always encode quotes. Test the no-entities path for both quotes, which
       // goes through the compact writeNode.
       // Already tested in "compact path: attribute with both quote types"

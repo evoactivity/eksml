@@ -163,7 +163,7 @@ write({ tagName: 'input', attributes: { disabled: null }, children: [] });
 
 By default, text and attribute values are written verbatim. With `entities: true`:
 
-- XML mode (default): `&`, `<`, `>` are encoded in text content; `&` and `"` are encoded in attribute values.
+- XML mode (default): `&`, `<`, `>` are encoded in text content; `&`, `<`, `>` and `"` are encoded in attribute values.
 - HTML mode (`html: true`): `&`, `<`, `>`, `"`, `'` are encoded in both text and attributes.
 
 ```ts
@@ -177,7 +177,7 @@ write(node);
 // => `<a t='x < y & "z"'>a < b & c</a>`
 
 write(node, { entities: true });
-// => '<a t="x < y &amp; &quot;z&quot;">a &lt; b &amp; c</a>'
+// => '<a t="x &lt; y &amp; &quot;z&quot;">a &lt; b &amp; c</a>'
 ```
 
 Non-ASCII characters are left as literal UTF-8 in both modes; characters like `©` are not converted to named references such as `&copy;`. Comment strings (children starting with `<!--`) pass through without encoding.

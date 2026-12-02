@@ -137,7 +137,7 @@ write(dom, { html: true, entities: true });
 ```
 
 > [!note]
-> The writer never converts characters like `©` into `&copy;`. Named entities are only used for the reserved characters that must be escaped. In XML mode (`entities: true` without `html`), text escaping covers `&`, `<`, `>` and the non-breaking space, and attribute escaping covers `&`, `"` and the non-breaking space.
+> The writer never converts characters like `©` into `&copy;`. Named entities are only used for the reserved characters that must be escaped. In XML mode (`entities: true` without `html`), text escaping covers `&`, `<` and `>`, and attribute escaping covers `&`, `<`, `>` and `"`. A non-breaking space is written as the character itself, because XML has no `&nbsp;` entity.
 
 ## Serialization style
 
