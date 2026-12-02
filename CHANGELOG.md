@@ -1,5 +1,16 @@
 # Changelog
 
+## Release (2026-12-02)
+
+* @eksml/xml 0.4.0 (minor)
+
+#### :rocket: Enhancement
+* `@eksml/xml`
+  * [#31](https://github.com/evoactivity/eksml/pull/31) feat: selfClosingTags in XML mode, consistent empty elements in pretty output ([@evoactivity](https://github.com/evoactivity))
+
+#### Committers: 1
+- Liam ([@evoactivity](https://github.com/evoactivity))
+
 ## Release (2026-10-20)
 
 * @eksml/xml 0.3.0 (minor)
