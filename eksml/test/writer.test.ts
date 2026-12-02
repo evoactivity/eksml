@@ -399,25 +399,28 @@ describe('write', () => {
       );
     });
 
-    it('writes a non-breaking space as the character, because XML has no nbsp entity', () => {
+    it('leaves a non-breaking space unchanged, because XML has no &nbsp; entity', () => {
+      // U+00A0, written as an escape sequence because it looks like a normal space
+      const nbsp = '\u00A0';
       const tree: TNode = {
         tagName: 'field',
-        attributes: { value: 'a\u00A0b' },
-        children: ['c\u00A0d'],
+        attributes: { value: `a${nbsp}b` },
+        children: [`c${nbsp}d`],
       };
-      expect(write(tree, { entities: true })).toBe(
-        '<field value="a\u00A0b">c\u00A0d</field>',
-      );
-      expect(write(tree, { entities: true, pretty: true })).toBe(
-        '<field value="a\u00A0b">c\u00A0d</field>',
-      );
+      const expected = `<field value="a${nbsp}b">c${nbsp}d</field>`;
+
+      expect(write(tree, { entities: true })).toBe(expected);
+      expect(write(tree, { entities: true, pretty: true })).toBe(expected);
+      expect(expected).not.toContain('&nbsp;');
     });
 
     it('encoded output parses back to the same values', () => {
+      // U+00A0, written as an escape sequence because it looks like a normal space
+      const nbsp = '\u00A0';
       const tree: TNode = {
         tagName: 'field',
-        attributes: { value: '1 < 2 & "3" > 0\u00A0' },
-        children: ['a < b & c > d\u00A0e'],
+        attributes: { value: `1 < 2 & "3" > 0${nbsp}` },
+        children: [`a < b & c > d${nbsp}e`],
       };
       expect(
         parse(write(tree, { entities: true }), { entities: true }),
