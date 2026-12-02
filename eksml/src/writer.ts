@@ -106,10 +106,16 @@ export interface WriterOptions {
    */
   html?: boolean;
   /**
-   * Tag names written without a closing tag in HTML mode (e.g. `<br>`).
-   * Defaults to the standard HTML void elements (`HTML_VOID_ELEMENTS`).
-   * Only consulted when `html: true` — XML output always writes explicit
-   * closing tags, which round-trip identically.
+   * Tag names written without a closing tag.
+   *
+   * In HTML mode these are written as void elements (e.g. `<br>`) and any
+   * children are dropped. Defaults to the standard HTML void elements
+   * (`HTML_VOID_ELEMENTS`).
+   *
+   * In XML mode a listed tag with no children is written self-closed
+   * (e.g. `<icon/>` instead of `<icon></icon>`). A listed tag that has
+   * children is written normally, so no content is lost. There is no
+   * default list in XML mode. This applies to compact and pretty output.
    */
   selfClosingTags?: string[];
   /**
@@ -163,7 +169,12 @@ export function write(input: WriterInput, options?: WriterOptions): string {
   // Fast path: no options — skip all option parsing, closure creation,
   // identity function allocation, and voidSet construction.
   if (!options) return compactWrite(dom);
-  if (!options.pretty && !options.entities && !options.html) {
+  if (
+    !options.pretty &&
+    !options.entities &&
+    !options.html &&
+    !options.selfClosingTags?.length
+  ) {
     return options.validate === false
       ? compactWriteUnvalidated(dom)
       : compactWrite(dom);
@@ -483,6 +494,12 @@ function fullWriter(
     ? new Set(options.selfClosingTags ?? HTML_VOID_ELEMENTS)
     : null;
 
+  // XML mode: listed tags with no children are written as <tag/>.
+  const selfClosingSet: Set<string> | null =
+    !htmlMode && options.selfClosingTags?.length
+      ? new Set(options.selfClosingTags)
+      : null;
+
   // Compact path with entities/html support
   if (!indent) {
     let out = '';
@@ -531,6 +548,14 @@ function fullWriter(
           out += '<' + tag + '>';
           return;
         }
+        if (
+          selfClosingSet !== null &&
+          node.children.length === 0 &&
+          selfClosingSet.has(tag)
+        ) {
+          out += '<' + tag + '/>';
+          return;
+        }
         out += '<' + tag + '>';
       } else {
         out += '<' + tag;
@@ -576,6 +601,14 @@ function fullWriter(
         // HTML void elements self-close without a closing tag
         if (voidSet !== null && voidSet.has(tag)) {
           out += '>';
+          return;
+        }
+        if (
+          selfClosingSet !== null &&
+          node.children.length === 0 &&
+          selfClosingSet.has(tag)
+        ) {
+          out += '/>';
           return;
         }
         out += '>';
@@ -673,11 +706,14 @@ function fullWriter(
       return;
     }
 
-    // Empty element — self-close
+    // Empty element: <tag/> if listed in selfClosingTags, else <tag></tag>
     if (childrenLength === 0) {
       out += padding + '<' + tag;
       prettyWriteAttributes(node);
-      out += '/>';
+      out +=
+        selfClosingSet !== null && selfClosingSet.has(tag)
+          ? '/>'
+          : '></' + tag + '>';
       return;
     }
 
