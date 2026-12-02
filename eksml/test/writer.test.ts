@@ -44,11 +44,11 @@ describe('write', () => {
   it('stringifies boolean attributes', () => {
     expect(
       write({
-        tagName: 'input',
+        tagName: 'field',
         attributes: { disabled: null },
         children: [],
       }),
-    ).toBe('<input disabled></input>');
+    ).toBe('<field disabled></field>');
   });
 
   it('stringifies an array of nodes', () => {
@@ -200,19 +200,24 @@ describe('write', () => {
   it('pretty: true uses 2-space indent', () => {
     const tree = parse('<root><child><leaf></leaf></child></root>');
     expect(write(tree, { pretty: true })).toBe(
-      '<root>\n  <child>\n    <leaf/>\n  </child>\n</root>',
+      '<root>\n  <child>\n    <leaf></leaf>\n  </child>\n</root>',
     );
   });
 
   it('pretty: custom indent string', () => {
     const tree = parse('<root><child></child></root>');
-    expect(write(tree, { pretty: '\t' })).toBe('<root>\n\t<child/>\n</root>');
+    expect(write(tree, { pretty: '\t' })).toBe(
+      '<root>\n\t<child></child>\n</root>',
+    );
   });
 
-  it('pretty: empty elements self-close', () => {
+  it('pretty: empty elements keep their closing tag', () => {
     expect(
-      write({ tagName: 'br', attributes: {}, children: [] }, { pretty: true }),
-    ).toBe('<br/>');
+      write(
+        { tagName: 'item', attributes: {}, children: [] },
+        { pretty: true },
+      ),
+    ).toBe('<item></item>');
   });
 
   it('pretty: text-only elements stay inline', () => {
@@ -239,21 +244,21 @@ describe('write', () => {
   it('pretty: attributes are preserved', () => {
     const tree = parse('<root id="1"><child class="a"></child></root>');
     expect(write(tree, { pretty: true })).toBe(
-      '<root id="1">\n  <child class="a"/>\n</root>',
+      '<root id="1">\n  <child class="a"></child>\n</root>',
     );
   });
 
   it('pretty: multiple top-level nodes', () => {
     const tree = parse('<?xml version="1.0"?><root><a></a></root>');
     expect(write(tree, { pretty: true })).toBe(
-      '<?xml version="1.0"?>\n<root>\n  <a/>\n</root>',
+      '<?xml version="1.0"?>\n<root>\n  <a></a>\n</root>',
     );
   });
 
   it('pretty: deeply nested structure', () => {
     const tree = parse('<a><b><c><d></d></c></b></a>');
     expect(write(tree, { pretty: true })).toBe(
-      '<a>\n  <b>\n    <c>\n      <d/>\n    </c>\n  </b>\n</a>',
+      '<a>\n  <b>\n    <c>\n      <d></d>\n    </c>\n  </b>\n</a>',
     );
   });
 
@@ -261,13 +266,13 @@ describe('write', () => {
     expect(
       write(
         {
-          tagName: 'input',
+          tagName: 'field',
           attributes: { disabled: null, type: 'text' },
           children: [],
         },
         { pretty: true },
       ),
-    ).toBe('<input disabled type="text"/>');
+    ).toBe('<field disabled type="text"></field>');
   });
 
   it('pretty: element-only children with text leaf', () => {
@@ -275,7 +280,7 @@ describe('write', () => {
       '<root><header><title>Hello</title></header><body></body></root>',
     );
     expect(write(tree, { pretty: true })).toBe(
-      '<root>\n  <header>\n    <title>Hello</title>\n  </header>\n  <body/>\n</root>',
+      '<root>\n  <header>\n    <title>Hello</title>\n  </header>\n  <body></body>\n</root>',
     );
   });
 
@@ -294,7 +299,7 @@ describe('write', () => {
   it('pretty: four-space indent string', () => {
     const tree = parse('<root><child></child></root>');
     expect(write(tree, { pretty: '    ' })).toBe(
-      '<root>\n    <child/>\n</root>',
+      '<root>\n    <child></child>\n</root>',
     );
   });
 
@@ -374,13 +379,13 @@ describe('write', () => {
 
     it('encodes & in attributes in pretty mode (< and > are safe in attr values)', () => {
       const tree: TNode = {
-        tagName: 'input',
+        tagName: 'field',
         attributes: { value: '1 < 2 & 3 > 0' },
         children: [],
       };
       // escapeAttribute encodes & and " only; < and > are valid in attribute values
       expect(write(tree, { entities: true, pretty: true })).toBe(
-        '<input value="1 < 2 &amp; 3 > 0"/>',
+        '<field value="1 < 2 &amp; 3 > 0"></field>',
       );
     });
 
@@ -412,10 +417,10 @@ describe('write', () => {
     it('top-level string array elements are encoded', () => {
       const nodes: (TNode | string)[] = [
         'before & after',
-        { tagName: 'br', attributes: null, children: [] },
+        { tagName: 'item', attributes: null, children: [] },
       ];
       expect(write(nodes, { entities: true })).toBe(
-        'before &amp; after<br></br>',
+        'before &amp; after<item></item>',
       );
     });
 
@@ -532,6 +537,21 @@ describe('write', () => {
       expect(write(tree, { html: true, pretty: true })).toBe('<br>');
     });
 
+    it('empty non-void elements keep their closing tag in pretty mode', () => {
+      const tree: TNode = {
+        tagName: 'div',
+        attributes: null,
+        children: [
+          { tagName: 'script', attributes: { src: 'a.js' }, children: [] },
+          { tagName: 'p', attributes: null, children: [] },
+          { tagName: 'br', attributes: null, children: [] },
+        ],
+      };
+      expect(write(tree, { html: true, pretty: true })).toBe(
+        '<div>\n  <script src="a.js"></script>\n  <p></p>\n  <br>\n</div>',
+      );
+    });
+
     it('selfClosingTags overrides the void element list', () => {
       const custom: TNode = { tagName: 'icon', attributes: null, children: [] };
       const br: TNode = { tagName: 'br', attributes: null, children: [] };
@@ -548,12 +568,103 @@ describe('write', () => {
         write(custom, { html: true, pretty: true, selfClosingTags: ['icon'] }),
       ).toBe('<icon>');
     });
+  });
 
-    it('selfClosingTags is ignored without html mode', () => {
-      const custom: TNode = { tagName: 'icon', attributes: null, children: [] };
-      expect(write(custom, { selfClosingTags: ['icon'] })).toBe(
-        '<icon></icon>',
+  // --- selfClosingTags in XML mode ---
+
+  describe('selfClosingTags in XML mode', () => {
+    const tree: TNode = {
+      tagName: 'tv',
+      attributes: null,
+      children: [
+        { tagName: 'new', attributes: null, children: [] },
+        { tagName: 'icon', attributes: { src: 'a.png' }, children: [] },
+        { tagName: 'desc', attributes: null, children: [] },
+        { tagName: 'title', attributes: { lang: 'en' }, children: [] },
+      ],
+    };
+
+    it('writes listed empty tags as <tag/>', () => {
+      expect(write(tree, { selfClosingTags: ['new', 'icon'] })).toBe(
+        '<tv><new/><icon src="a.png"/><desc></desc><title lang="en"></title></tv>',
       );
+    });
+
+    it('writes a listed tag normally when it has children', () => {
+      const withChildren: TNode = {
+        tagName: 'icon',
+        attributes: { src: 'a.png' },
+        children: ['text', { tagName: 'new', attributes: null, children: [] }],
+      };
+      expect(write(withChildren, { selfClosingTags: ['icon', 'new'] })).toBe(
+        '<icon src="a.png">text<new/></icon>',
+      );
+    });
+
+    it('writes explicit closing tags when the list is empty or missing', () => {
+      const expected =
+        '<tv><new></new><icon src="a.png"></icon><desc></desc><title lang="en"></title></tv>';
+      expect(write(tree, { selfClosingTags: [] })).toBe(expected);
+      expect(write(tree, {})).toBe(expected);
+      expect(write(tree)).toBe(expected);
+    });
+
+    it('works together with entities and validate options', () => {
+      const node: TNode = {
+        tagName: 'icon',
+        attributes: { src: 'a&b' },
+        children: [],
+      };
+      expect(write(node, { selfClosingTags: ['icon'], entities: true })).toBe(
+        '<icon src="a&amp;b"/>',
+      );
+      expect(write(node, { selfClosingTags: ['icon'], validate: false })).toBe(
+        '<icon src="a&b"/>',
+      );
+    });
+
+    it('writes listed empty tags as <tag/> in pretty mode', () => {
+      expect(
+        write(tree, { pretty: true, selfClosingTags: ['new', 'icon'] }),
+      ).toBe(
+        [
+          '<tv>',
+          '  <new/>',
+          '  <icon src="a.png"/>',
+          '  <desc></desc>',
+          '  <title lang="en"></title>',
+          '</tv>',
+        ].join('\n'),
+      );
+    });
+
+    it('writes a listed tag with children normally in pretty mode', () => {
+      const withChildren: TNode = {
+        tagName: 'icon',
+        attributes: null,
+        children: [{ tagName: 'new', attributes: null, children: [] }],
+      };
+      expect(
+        write(withChildren, { pretty: true, selfClosingTags: ['icon', 'new'] }),
+      ).toBe('<icon>\n  <new/>\n</icon>');
+    });
+
+    it('pretty mode writes explicit closing tags without the option', () => {
+      expect(write(tree, { pretty: true })).toBe(
+        [
+          '<tv>',
+          '  <new></new>',
+          '  <icon src="a.png"></icon>',
+          '  <desc></desc>',
+          '  <title lang="en"></title>',
+          '</tv>',
+        ].join('\n'),
+      );
+    });
+
+    it('round-trips through parse', () => {
+      const xml = '<tv><new/><icon src="a.png"/><desc></desc></tv>';
+      expect(write(parse(xml), { selfClosingTags: ['new', 'icon'] })).toBe(xml);
     });
   });
 
@@ -674,8 +785,8 @@ describe('write', () => {
     });
 
     it('writes a lossy object with attributes', () => {
-      const input: LossyValue = { img: { $src: 'a.png', $alt: 'pic' } };
-      expect(write(input)).toBe('<img src="a.png" alt="pic"></img>');
+      const input: LossyValue = { icon: { $src: 'a.png', $alt: 'pic' } };
+      expect(write(input)).toBe('<icon src="a.png" alt="pic"></icon>');
     });
 
     it('writes a lossy object with repeated elements', () => {
@@ -754,7 +865,7 @@ describe('write', () => {
         { root: [{ a: [] }, { b: [{ $text: 'text' }] }] },
       ];
       expect(write(input, { pretty: true })).toBe(
-        '<root>\n  <a/>\n  <b>text</b>\n</root>',
+        '<root>\n  <a></a>\n  <b>text</b>\n</root>',
       );
     });
 
@@ -988,7 +1099,9 @@ describe('write', () => {
         attributes: null,
         children: [],
       };
-      expect(write(node, { validate: false, pretty: true })).toBe('<foo bar/>');
+      expect(write(node, { validate: false, pretty: true })).toBe(
+        '<foo bar></foo bar>',
+      );
     });
 
     it('still detects circular references', () => {
@@ -1186,7 +1299,7 @@ describe('write', () => {
         entities: true,
       });
       expect(result).toContain('top level text');
-      expect(result).toContain('<root/>');
+      expect(result).toContain('<root></root>');
     });
 
     it('prettyWriteNode handles null/undefined node gracefully', () => {
@@ -1201,7 +1314,7 @@ describe('write', () => {
         ],
       };
       const result = write(node, { pretty: true, entities: true });
-      expect(result).toContain('<a/>');
+      expect(result).toContain('<a></a>');
     });
   });
 

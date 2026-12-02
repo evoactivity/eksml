@@ -141,7 +141,7 @@ write(dom, { html: true, entities: true });
 
 ## Serialization style
 
-The writer never uses XML self-closing syntax (`<br/>`). An element with no children is written as an open and close pair in XML mode. In HTML mode, elements in `HTML_VOID_ELEMENTS` drop the closing tag:
+The writer never uses XML self-closing syntax (`<br/>`) in HTML mode. In XML mode an element with no children is written as an open and close pair, unless its tag is listed in `selfClosingTags`. In HTML mode, elements in `HTML_VOID_ELEMENTS` drop the closing tag:
 
 ```ts
 import { write } from '@eksml/xml/writer';

@@ -85,10 +85,11 @@ Detection looks at the first non-string element: objects with a `tagName` string
     <td><code>string[]</code></td>
     <td>HTML voids</td>
     <td>
-      Tag names written without a closing tag in HTML mode. Defaults to the
-      standard HTML void elements (<code>HTML_VOID_ELEMENTS</code>). Ignored
-      unless <code>html: true</code>, XML output always writes explicit
-      closing tags
+      Tag names written without a closing tag. In HTML mode they are written
+      as void elements such as <code>&lt;br&gt;</code>, and the default is the
+      standard HTML void elements (<code>HTML_VOID_ELEMENTS</code>). In XML
+      mode a listed tag with no children is written as
+      <code>&lt;tag/&gt;</code>, and there is no default list
     </td>
   </tr>
   <tr>
@@ -184,6 +185,28 @@ Non-ASCII characters are left as literal UTF-8 in both modes; characters like `Â
 > [!warning]
 > Without `entities: true`, text containing `<` or `&` is written as-is and the output may not be well-formed XML. Enable it whenever the tree holds decoded or hand-built text.
 
+## Self-closing tags in XML
+
+XML output writes an explicit closing tag for every element, so an empty element is written as `<icon></icon>`. Pass `selfClosingTags` to write the listed tags as `<icon/>` when they have no children.
+
+```ts
+import { write } from '@eksml/xml/writer';
+
+const tree = {
+  tagName: 'programme',
+  attributes: null,
+  children: [
+    { tagName: 'icon', attributes: { src: 'a.png' }, children: [] },
+    { tagName: 'desc', attributes: null, children: [] },
+  ],
+};
+
+write(tree, { selfClosingTags: ['icon'] });
+// <programme><icon src="a.png"/><desc></desc></programme>
+```
+
+A listed tag that has children is written normally with its children and closing tag. The option works the same way in compact and pretty output.
+
 ## HTML mode
 
 `html: true` changes serialization in two ways:
@@ -217,7 +240,7 @@ const tree = parse(
 write(tree, { pretty: true });
 // => `<?xml version="1.0"?>
 // <root>
-//   <a/>
+//   <a></a>
 //   <name>Alice</name>
 // </root>`
 
@@ -228,7 +251,7 @@ write(tree, { pretty: '\t' });
 Formatting rules:
 
 - Each element goes on its own line at its nesting depth. Multiple top-level nodes are separated by newlines.
-- Empty elements are self-closed: `<a/>`. Without `pretty`, the default output writes `<a></a>` instead.
+- Empty elements are written as `<a></a>`, the same as compact output. Tags listed in `selfClosingTags` are written as `<a/>`.
 - Text-only elements stay inline on one line: `<name>Alice</name>`. Each text child is trimmed and non-empty pieces are joined with a single space.
 - Mixed content (text interleaved with elements) puts each trimmed text piece and each element on its own indented line:
 
