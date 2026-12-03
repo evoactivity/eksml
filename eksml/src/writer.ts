@@ -1,4 +1,4 @@
-import { escapeText, escapeAttribute, escapeUTF8 } from 'entities';
+import { escapeUTF8 } from 'entities';
 import type { TNode } from '#src/parser.ts';
 import type { LossyValue } from '#src/converters/lossy.ts';
 import type { LosslessEntry } from '#src/converters/lossless.ts';
@@ -16,6 +16,51 @@ const QUESTION = 63; // ?
  * whitespace that would break well-formedness if interpolated unchecked.
  */
 const INVALID_NAME_CHARS = /[<>=\s"']/;
+
+const XML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+};
+
+/**
+ * Build a function that replaces every character matched by `special` with
+ * its entry in XML_ESCAPES. A string with no match is returned unchanged
+ * after a single scan.
+ */
+function xmlEscaper(special: RegExp): (input: string) => string {
+  return (input) => {
+    special.lastIndex = 0;
+    let match = special.exec(input);
+    if (match === null) return input;
+
+    let out = '';
+    let last = 0;
+    do {
+      out += input.substring(last, match.index) + XML_ESCAPES[match[0]]!;
+      last = match.index + 1;
+    } while ((match = special.exec(input)) !== null);
+
+    return out + input.substring(last);
+  };
+}
+
+/**
+ * Escape text content for XML. `&` and `<` must be escaped. `>` is escaped
+ * too, so the text can never contain `]]>`.
+ *
+ * The `entities` package's `escapeText` is not used here because it follows
+ * the HTML rules and writes U+00A0 as `&nbsp;`, which XML does not define.
+ */
+const escapeXmlText = xmlEscaper(/[&<>]/g);
+
+/**
+ * Escape an attribute value for XML. `&` and `<` are forbidden in attribute
+ * values, and `"` is escaped so the value can always be double-quoted.
+ * `>` is allowed but is escaped as well, as most XML serializers do.
+ */
+const escapeXmlAttribute = xmlEscaper(/[&<>"]/g);
 
 /**
  * Bounded value-keyed cache of names already validated against
@@ -478,7 +523,7 @@ function fullWriter(
   const encodeRawText: (input: string) => string = encodeEntities
     ? htmlMode
       ? escapeUTF8
-      : escapeText
+      : escapeXmlText
     : (input) => input;
   /** Encode text content, but pass comments through verbatim. */
   const encodeTextContent = (input: string): string =>
@@ -486,7 +531,7 @@ function fullWriter(
   const encodeAttributeValue: (input: string) => string = encodeEntities
     ? htmlMode
       ? escapeUTF8
-      : escapeAttribute
+      : escapeXmlAttribute
     : (input) => input;
 
   // HTML void elements — self-close without </tag> in html mode
@@ -574,7 +619,7 @@ function fullWriter(
             const encoded = encodeAttributeValue(attributeValue);
             if (encoded.indexOf('"') === -1) {
               out += ' ' + attributeName + '="' + encoded + '"';
-              /* v8 ignore start — unreachable: escapeAttribute encodes " to &quot; */
+              /* v8 ignore start — unreachable: attribute escaping encodes " to &quot; */
             } else if (encoded.indexOf("'") === -1) {
               out += ' ' + attributeName + "='" + encoded + "'";
             } else {
