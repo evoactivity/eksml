@@ -1,18 +1,18 @@
 {
   "solution": {
     "@eksml/xml": {
-      "impact": "minor",
-      "oldVersion": "0.3.0",
-      "newVersion": "0.4.0",
+      "impact": "patch",
+      "oldVersion": "0.4.0",
+      "newVersion": "0.4.1",
       "tagName": "latest",
       "constraints": [
         {
-          "impact": "minor",
-          "reason": "Appears in changelog section :rocket: Enhancement"
+          "impact": "patch",
+          "reason": "Appears in changelog section :bug: Bug Fix"
         }
       ],
       "pkgJSONPath": "./eksml/package.json"
     }
   },
-  "description": "## Release (2026-12-02)\n\n* @eksml/xml 0.4.0 (minor)\n\n#### :rocket: Enhancement\n* `@eksml/xml`\n  * [#31](https://github.com/evoactivity/eksml/pull/31) feat: selfClosingTags in XML mode, consistent empty elements in pretty output ([@evoactivity](https://github.com/evoactivity))\n\n#### Committers: 1\n- Liam ([@evoactivity](https://github.com/evoactivity))\n"
+  "description": "## Release (2026-12-03)\n\n* @eksml/xml 0.4.1 (patch)\n\n#### :bug: Bug Fix\n* `@eksml/xml`\n  * [#33](https://github.com/evoactivity/eksml/pull/33) Write well-formed XML when encoding entities ([@evoactivity](https://github.com/evoactivity))\n\n#### Committers: 1\n- Liam ([@evoactivity](https://github.com/evoactivity))\n"
 }

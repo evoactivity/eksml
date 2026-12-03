@@ -1,5 +1,16 @@
 # Changelog
 
+## Release (2026-12-03)
+
+* @eksml/xml 0.4.1 (patch)
+
+#### :bug: Bug Fix
+* `@eksml/xml`
+  * [#33](https://github.com/evoactivity/eksml/pull/33) Write well-formed XML when encoding entities ([@evoactivity](https://github.com/evoactivity))
+
+#### Committers: 1
+- Liam ([@evoactivity](https://github.com/evoactivity))
+
 ## Release (2026-12-02)
 
 * @eksml/xml 0.4.0 (minor)
